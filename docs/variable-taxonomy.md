@@ -1,6 +1,6 @@
 # Ingrid variable taxonomy
 
-_Last updated: 18 November 2026_
+_Last updated: 4 December 2026_
 
 The reference for how Ingrid's Figma variables are structured, named and changed. Every change to a variable should follow these rules.
 
@@ -8,7 +8,7 @@ The reference for how Ingrid's Figma variables are structured, named and changed
 
 ![Variable tiers: Primitives → semantic collections → Inputs and text styles → components](assets/variable-tiers.svg)
 
-Each tier aliases only the tier directly above it in this picture: semantic collections alias Primitives, Inputs aliases the semantic collections, and text styles bind Typography. Components bind Inputs tokens and text styles, plus the semantic focus-ring tokens shared by every component.
+Each tier aliases only the tier directly above it in this picture: semantic collections alias Primitives, Inputs aliases the semantic collections, and text styles bind Typography. Components bind their category tokens (Inputs) and text styles, plus a small set of **shared semantic tokens** that are the same for every component: the focus ring, the state overlays and the disabled colours (see [Shared semantic tokens](#shared-semantic-tokens)).
 
 ## Collections
 
@@ -21,7 +21,7 @@ Ingrid has 6 variable collections and 15 text styles, all in the Foundation Figm
 | Opacity | 2 · Semantic | Value | `opacity` | 4 | Layer opacity |
 | Sizes | 2 · Semantic | Value | `border`, `border-radius`, `spacing`, `dimension`, `focus-ring` | 34 | Stroke width, corner radius, gap, width/height |
 | Typography | 2 · Semantic | Value | `display`, `headline`, `title`, `body`, `label` | 75 | Font family, size, line height, weight, letter spacing |
-| Inputs | 3 · Category | Value | `color`, `size` | 46 | Per token |
+| Inputs | 3 · Category | Value | `color`, `size` | 34 | Per token |
 
 Text styles are tier 4: 15 composite styles (`Display/Large` … `Label/Small`) whose five properties are bound to the Typography collection.
 
@@ -149,7 +149,7 @@ Values are font size / line height in px. Only the Material 3 structure is used;
 
 Inputs holds tokens shared by every input-type component: buttons, icon buttons, split and toggle buttons, text fields, selects, checkboxes and toggles. Its values alias semantic tokens, never primitives.
 
-The collection has two top-level groups, by variable type: `color/` holds every colour variable (34) and `size/` every number variable (12). New Inputs variables go into the group that matches their type.
+The collection has two top-level groups, by variable type: `color/` holds every colour variable (22) and `size/` every number variable (12). New Inputs variables go into the group that matches their type.
 
 | Group | Tokens | Aliases |
 | --- | --- | --- |
@@ -165,16 +165,12 @@ The collection has two top-level groups, by variable type: `color/` holds every 
 | `color/inverse/filled` | background, label | `surface/default`, `surface/on-surface/default` |
 | `color/inverse/outlined` | border, label | `surface/on-surface/inverse` (both) |
 | `color/inverse/text` | label | `surface/on-surface/inverse` |
-| `color/state` | hover, focus, pressed | `state/*` |
-| `color/state/inverse` | hover, focus, pressed | `state/inverse/*` (inputs on dark backgrounds: filled neutral, outlined and text inverse) |
-| `color/disabled` | background, border, label | `state/disabled`, `border/disabled`, `surface/on-surface/disabled` |
-| `color/inverse/disabled` | background, border, label | `state/inverse/disabled` |
 | `size` | border-radius, border-width | `border-radius/subtle`, `border/default` |
 | `size/small`, `size/medium`, `size/large` | height, padding-x, gap, icon-size | `dimension/*` and `spacing/*` (24/32/44 high) |
 
 Colour tokens follow `color/<variant>/<appearance>/<part>`: variant is the colour (primary, neutral, destructive, inverse), appearance is the emphasis (filled, outlined, text), part is what it colours (background, border, label).
 
-**Inverse inputs are only for dark backgrounds** (`surface/inverse` in Light mode). Their colours, state overlays and disabled colours are all mirrored for that background. On normal surfaces, use Primary or Neutral.
+**Inverse inputs are only for dark backgrounds** (`surface/inverse` in Light mode). Their colours are mirrored for that background, and they use the inverse shared tokens: `state/inverse/*` overlays and `state/inverse/disabled`. On normal surfaces, use Primary or Neutral.
 
 **Inverse is locked to Light mode.** Inverse inputs and the dark background they sit on look the same in Light and Dark mode. Their Inputs tokens are unchanged; instead the Colors mode is fixed to Light: in Figma, every Inverse variant (and any frame that is their dark background) has an explicit Colors mode of Light; in code, the component sets `data-theme="light"` on itself, and the dark container behind it needs `data-theme="light"` too. This applies only to Inverse; every other variant follows the page’s mode.
 
@@ -183,7 +179,25 @@ Rules:
 - **No component-level tokens.** Names describe the role inside any input (`color/primary/filled/background`, `size/medium/height`), never a single component (`button/…`).
 - **New categories get new collections.** When another family of components needs shared tokens (for example navigation or containers), create a collection for that category rather than adding to Inputs.
 - **Label and icon are separate roles.** The `…/label` tokens colour label text; icons use them for now. If icons need their own shade, add `…/icon` tokens next to them.
-- **Focus ring is not here.** It's the same for every component, so it lives at the semantic level: `focus-ring` in Colors and `focus-ring/width` in Sizes. Components draw it on its own absolutely positioned layer, focus-ring/offset (2px) outside their edge, so the ring never replaces the component's own border.
+- **Shared roles are not here.** The focus ring, the state overlays and the disabled colours are the same for every component, so components bind the semantic tokens directly and no category collection repeats them (see [Shared semantic tokens](#shared-semantic-tokens)). Components draw the focus ring on its own absolutely positioned layer, focus-ring/offset (2px) outside their edge, so the ring never replaces the component's own border.
+
+## Shared semantic tokens
+
+A few roles are identical in every component and every category, so components bind these semantic tokens directly instead of through a category alias. This is the only exception to "components bind category tokens". Category collections (Inputs, and any new one such as Containers) never hold aliases for them.
+
+| Role | Token | Bound to |
+| --- | --- | --- |
+| Focus ring | `focus-ring`, `focus-ring/width` (`focus-ring/offset` in code) | The focus-ring layer’s stroke |
+| State overlays | `state/hover`, `state/focus`, `state/pressed` | The state-overlay layer’s fill |
+| State overlays on inverse | `state/inverse/hover`, `state/inverse/focus`, `state/inverse/pressed` | The same, on `surface/inverse` |
+| Disabled fill | `state/disabled` | The background of a disabled component (always this one; `surface/disabled` is for large page areas, not components) |
+| Disabled outline | `border/disabled` | The border of a disabled component |
+| Disabled text and icons | `surface/on-surface/disabled` | Labels, values, helper text, icons and marks (one token for both) |
+| Disabled on inverse | `state/inverse/disabled` | Every disabled colour on `surface/inverse` |
+
+A colour that applies only in the disabled state must be one of the four disabled tokens. `state/selected` is not shared: a category aliases it where it has a selected role (for example a selected menu item or toggle).
+
+In Figma, a component layer may bind only (a) its category collection’s variables, (b) text styles, or (c) the shared semantic tokens above, imported from the published Foundation library.
 
 ## Naming, CSS, scopes and descriptions
 
